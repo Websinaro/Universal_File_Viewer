@@ -1,14 +1,14 @@
 # Universal File Viewer
 
 Offline-first, **strictly read-only** Android file inspector (Kotlin, Jetpack Compose, native APIs).
-Status: **Phases 1-4 written (foundation, file access, metadata, safe byte reader, detection engine, text/hex/structured engines). No UI yet by design. Nothing has been compiled yet: see "Verification status".**
+Status: **Phases 1-4 (engines) plus a first Compose UI for every engine that exists (text, hex, JSON, XML, CSV/TSV, YAML outline, inspector). The UI was written without access to an Android SDK and has not been compiled yet: see "Verification status".**
 
 ## Modules
 
 | Module | Type | Contents |
 |---|---|---|
 | `:core` | Kotlin/JVM (no Android) | `core.fileaccess` (ByteSource, SafeByteReader, limits, exceptions), `core.metadata` (FileMetadataExtractor), `core.common`, `domain.*` (FileRepository, OpenFileUseCase). Tested on the host JVM. |
-| `:app` | Android application | SAF integration (`data.fileaccess`), theme, placeholder `MainActivity`. |
+| `:app` | Android application | SAF integration (`data.fileaccess`), Compose UI (`features.*`, `ui.*`), recent files and settings stores. |
 
 Phase 3 added `core.signatures`, `core.detection`, `core.mime`, `core.encoding`, `core.classification`, `core.previewresolver`. Planned: one module per preview engine (`engines:text`, `engines:hex`, ...). The detection engine will stay free of Compose.
 
@@ -68,3 +68,28 @@ All in `:core` under `com.universalfileviewer.engines.*` (no UI yet):
 ## Verification status
 
 The sandbox this was written in had no Kotlin compiler, Gradle, Android SDK or network, so **no code or test has been compiled or run**. First step on your machine: `./gradlew :core:test`, then fix whatever the compiler reports.
+
+
+## User interface
+
+Single-activity Jetpack Compose app (Material 3, developer-tool palette, light/dark/system theme). Only viewers whose engines exist are wired in `AppContainer`
+(`PreviewResolver.TEXT_AND_BINARY_ENGINES`), so images, documents, media, archives, executables and 3D files are *identified* but open in the hex view with an
+explanatory banner instead of a fake preview.
+
+| Screen | What it does |
+|---|---|
+| Home | Open button, last 3 recent files, honest list of what can be viewed now. |
+| Open | System picker (`ACTION_OPEN_DOCUMENT`, read grant only) with MIME filters. Also handles "Open with" (`ACTION_VIEW`, `content://`). |
+| Recent | Filter, reopen, remove, clear. Persistable read grants are taken and released with the list. |
+| Preview workspace | Tabs: primary viewer, Hex, Text (binary files that decode as text), Inspect, Info. |
+| Settings | Theme, system colours (Android 12+), font size, word wrap, line numbers, hex bytes per row, recent list size. |
+
+Viewers (all windowed, only visible rows are read, so file size does not matter):
+text (highlighting, line numbers, wrap, search, go to line:column), hex (offset, hex, ASCII, bytes per row, hex/ASCII search, go to offset, position slider),
+JSON (tree with paged arrays, formatted, key/value search), XML (tree, formatted), CSV/TSV (paged table, delimiter and header detection, row inspector, go to row),
+YAML (key outline only, not a full parse), Inspector (entropy, byte statistics, header bytes, extracted strings that jump to the hex offset), Info (detection result, encoding, warnings).
+
+## Verification status (UI)
+
+The UI code was written against Compose BOM 2024.04.01 / Material 3 1.2.1 without a local Android SDK, so it has **not been compiled or run**. CI (`Build.yml`) is the first real build.
+`app/src/test/.../FormattingTest.kt` covers the pure helpers (sizes, offset and line parsing, JSON path splitting) and runs with `./gradlew :app:testDebugUnitTest`.

@@ -1,0 +1,81 @@
+package com.universalfileviewer.features.preview
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.universalfileviewer.core.detection.DetectedFileInfo
+import com.universalfileviewer.core.detection.PreviewType
+import com.universalfileviewer.core.fileaccess.SafeByteReader
+import com.universalfileviewer.core.metadata.FileMetadata
+import com.universalfileviewer.domain.models.OpenedFile
+import com.universalfileviewer.engines.text.TextLayout
+import java.io.Closeable
+
+/** Which engine-backed viewer is the primary one for a file. */
+enum class ViewerKind(val label: String) {
+    TEXT("Text"), JSON("JSON"), XML("XML"), YAML("YAML"), TABLE("Table"), HEX("Hex"),
+}
+
+/** Top-level tabs of the preview workspace. */
+enum class WorkspaceTab(val label: String) { VIEW("View"), HEX("Hex"), TEXT("Text"), INSPECT("Inspect"), INFO("Info") }
+
+/**
+ * One opened and analysed file plus the cross-viewer UI state (for example "jump to this offset
+ * in the hex view"). Closing it releases the read-only file descriptor.
+ */
+class PreviewSession(val file: OpenedFile, val info: DetectedFileInfo) : Closeable {
+    val reader: SafeByteReader get() = file.reader
+    val metadata: FileMetadata get() = file.metadata
+
+    val layout: TextLayout = try {
+        TextLayout.of(info.encoding)
+    } catch (e: IllegalArgumentException) {
+        // Unknown or illegal charset name: decode as UTF-8 (lossy) rather than failing.
+        TextLayout.UTF8
+    }
+
+    val primary: ViewerKind = when (info.previewType) {
+        PreviewType.TEXT, PreviewType.FALLBACK_TEXT -> ViewerKind.TEXT
+        PreviewType.JSON_TREE -> ViewerKind.JSON
+        PreviewType.XML_TREE -> ViewerKind.XML
+        PreviewType.YAML -> ViewerKind.YAML
+        PreviewType.TABLE -> ViewerKind.TABLE
+        else -> ViewerKind.HEX
+    }
+
+    /**
+     * Binary-viewed files that still decode as text get an extra Text tab. Structured viewers
+     * (JSON, XML, YAML, table) have their own "Raw" sub-view, so they do not need one.
+     */
+    val canShowAsText: Boolean get() = info.encoding != null && primary == ViewerKind.HEX
+
+    val tabs: List<WorkspaceTab> = buildList {
+        add(WorkspaceTab.VIEW)
+        if (primary != ViewerKind.HEX) add(WorkspaceTab.HEX)
+        if (canShowAsText) add(WorkspaceTab.TEXT)
+        add(WorkspaceTab.INSPECT)
+        add(WorkspaceTab.INFO)
+    }
+
+    var selectedTab by mutableStateOf(WorkspaceTab.VIEW)
+
+    /** Set by other tabs (inspector strings, YAML outline) to make a viewer scroll somewhere. */
+    var hexJumpRequest by mutableStateOf<Long?>(null)
+    var textJumpLineRequest by mutableStateOf<Long?>(null)
+
+    fun showHexAt(offset: Long) {
+        hexJumpRequest = offset
+        selectedTab = if (primary == ViewerKind.HEX) WorkspaceTab.VIEW else WorkspaceTab.HEX
+    }
+
+    fun showTextAtLine(line: Long) {
+        textJumpLineRequest = line
+        selectedTab = when {
+            primary == ViewerKind.TEXT -> WorkspaceTab.VIEW
+            canShowAsText -> WorkspaceTab.TEXT
+            else -> selectedTab
+        }
+    }
+
+    override fun close() = file.close()
+}

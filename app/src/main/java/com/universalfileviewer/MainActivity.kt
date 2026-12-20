@@ -1,38 +1,50 @@
 package com.universalfileviewer
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.universalfileviewer.features.MainViewModel
+import com.universalfileviewer.ui.navigation.AppRoot
 import com.universalfileviewer.ui.theme.UniversalFileViewerTheme
 
 /**
- * Minimal host activity. The real UI is Phase 10 and is intentionally not started yet
- * (engine first, UI last). This exists only so the module builds into an installable app.
+ * Single activity. Files arrive either from the in-app picker (ACTION_OPEN_DOCUMENT) or from
+ * another app via "Open with" (ACTION_VIEW on a content:// URI); both are opened read-only.
  */
 class MainActivity : ComponentActivity() {
+    private val viewModel: MainViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Only handle the launch intent once, not again after rotation.
+        if (savedInstanceState == null) handleViewIntent(intent)
         setContent {
-            UniversalFileViewerTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Box(
-                        modifier = Modifier.fillMaxSize().padding(innerPadding),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.app_name))
-                    }
+            val settings = viewModel.settings.collectAsStateWithLifecycle().value
+            UniversalFileViewerTheme(settings.themeMode, settings.dynamicColor) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    AppRoot(viewModel)
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleViewIntent(intent)
+    }
+
+    private fun handleViewIntent(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (intent.action == Intent.ACTION_VIEW) viewModel.open(uri, fromPicker = false)
     }
 }
