@@ -20,7 +20,9 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v4
-
+        with:
+          gradle-version: 9.5.0
+    
       # Pure-JVM engine tests: no Android SDK needed. Failures are printed in the log.
       - name: Core tests
         run: |
