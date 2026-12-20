@@ -8,6 +8,9 @@ on:
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: . # Change if Gradle root is in a subfolder
     steps:
       - uses: actions/checkout@v4
 
@@ -20,12 +23,22 @@ jobs:
 
       # Pure-JVM engine tests: no Android SDK needed. Failures are printed in the log.
       - name: Core tests
-        run: ./gradlew :core:test --continue --console=plain
+        run: |
+          if [ -x ./gradlew ]; then
+            ./gradlew :core:test --continue --console=plain
+          else
+            gradle :core:test --continue --console=plain
+          fi
 
       # Manifest security test. Allowed to fail without hiding the core result.
       - name: App unit tests
         continue-on-error: true
-        run: ./gradlew :app:testDebugUnitTest --continue --console=plain
+        run: |
+          if [ -x ./gradlew ]; then
+            ./gradlew :app:testDebugUnitTest --continue --console=plain
+          else
+            gradle :app:testDebugUnitTest --continue --console=plain
+          fi
 
       - name: Upload test reports
         if: always()
