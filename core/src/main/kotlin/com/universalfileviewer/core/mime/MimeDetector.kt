@@ -61,7 +61,7 @@ object MimeDetector {
 
     /**
      * Does the declared type fit the detected [format]? Unknown or generic declarations always
-     * "fit" (there is nothing to contradict). Any `text/*` type fits text-like formats.
+     * "fit" (there is nothing to contradict). Any `text` type fits text-like formats.
      */
     fun isCompatible(declared: String?, format: FileFormat): Boolean {
         val m = normalise(declared)
