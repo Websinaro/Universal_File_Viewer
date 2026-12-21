@@ -8,12 +8,14 @@ import com.universalfileviewer.core.detection.PreviewType
 import com.universalfileviewer.core.fileaccess.SafeByteReader
 import com.universalfileviewer.core.metadata.FileMetadata
 import com.universalfileviewer.domain.models.OpenedFile
+import com.universalfileviewer.engines.executable.ExecutableInspector
+import com.universalfileviewer.engines.office.OfficeExtractor
 import com.universalfileviewer.engines.text.TextLayout
 import java.io.Closeable
 
 /** Which engine-backed viewer is the primary one for a file. */
 enum class ViewerKind(val label: String) {
-    TEXT("Text"), JSON("JSON"), XML("XML"), YAML("YAML"), TABLE("Table"), HEX("Hex"),
+    TEXT("Text"), IMAGE("Image"), ARCHIVE("Archive"), EXECUTABLE("Header"), AUDIO("Audio"), VIDEO("Video"), PDF("PDF"), OFFICE("Document"), JSON("JSON"), XML("XML"), YAML("YAML"), TABLE("Table"), HEX("Hex"),
 }
 
 /** Top-level tabs of the preview workspace. */
@@ -34,8 +36,34 @@ class PreviewSession(val file: OpenedFile, val info: DetectedFileInfo) : Closeab
         TextLayout.UTF8
     }
 
+    /** Archive formats with a real listing parser. RAR, 7z, gzip, bzip2 and xz are identified only. */
+    private val listableArchive = info.detectedFormat.id in setOf("zip", "jar", "apk", "tar")
+
+    private val inspectableExecutable = info.detectedFormat.id in ExecutableInspector.SUPPORTED_IDS
+
+    private val readableOffice = info.detectedFormat.id in OfficeExtractor.SUPPORTED_IDS
+
+    /** Set when a viewer exists for the category but not for this particular format. */
+    val unsupportedNote: String? =
+        when {
+            info.previewType == PreviewType.ARCHIVE && !listableArchive ->
+                "${info.detectedFormat.displayName} is recognised, but only ZIP, JAR, APK and TAR archives can be listed. Showing raw bytes."
+            info.previewType == PreviewType.EXECUTABLE_INSPECTOR && !inspectableExecutable ->
+                "${info.detectedFormat.displayName} is recognised, but only PE, ELF, DEX, Java class and WebAssembly headers can be inspected. Showing raw bytes."
+            info.previewType in OFFICE_TYPES && !readableOffice ->
+                "${info.detectedFormat.displayName} is recognised, but only DOCX, XLSX, PPTX, ODT, ODS and ODP can be read. Legacy binary formats and RTF show raw bytes."
+            else -> null
+        }
+
     val primary: ViewerKind = when (info.previewType) {
+        PreviewType.OFFICE_DOCUMENT, PreviewType.SPREADSHEET, PreviewType.PRESENTATION -> if (readableOffice) ViewerKind.OFFICE else ViewerKind.HEX
+        PreviewType.PDF -> ViewerKind.PDF
+        PreviewType.AUDIO -> ViewerKind.AUDIO
+        PreviewType.VIDEO -> ViewerKind.VIDEO
+        PreviewType.EXECUTABLE_INSPECTOR -> if (inspectableExecutable) ViewerKind.EXECUTABLE else ViewerKind.HEX
+        PreviewType.ARCHIVE -> if (listableArchive) ViewerKind.ARCHIVE else ViewerKind.HEX
         PreviewType.TEXT, PreviewType.FALLBACK_TEXT -> ViewerKind.TEXT
+        PreviewType.IMAGE -> ViewerKind.IMAGE
         PreviewType.JSON_TREE -> ViewerKind.JSON
         PreviewType.XML_TREE -> ViewerKind.XML
         PreviewType.YAML -> ViewerKind.YAML
@@ -59,6 +87,9 @@ class PreviewSession(val file: OpenedFile, val info: DetectedFileInfo) : Closeab
 
     var selectedTab by mutableStateOf(WorkspaceTab.VIEW)
 
+    /** Video full screen: the workspace hides its toolbar and tabs. */
+    var fullscreen by mutableStateOf(false)
+
     /** Set by other tabs (inspector strings, YAML outline) to make a viewer scroll somewhere. */
     var hexJumpRequest by mutableStateOf<Long?>(null)
     var textJumpLineRequest by mutableStateOf<Long?>(null)
@@ -79,3 +110,5 @@ class PreviewSession(val file: OpenedFile, val info: DetectedFileInfo) : Closeab
 
     override fun close() = file.close()
 }
+
+private val OFFICE_TYPES = setOf(PreviewType.OFFICE_DOCUMENT, PreviewType.SPREADSHEET, PreviewType.PRESENTATION)

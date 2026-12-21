@@ -2,6 +2,14 @@
 
 package com.universalfileviewer.ui.navigation
 
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.unit.dp
+import com.universalfileviewer.ui.components.glass
+import com.universalfileviewer.ui.components.spatialBackground
+import com.universalfileviewer.features.files.FilesScreen
+import com.universalfileviewer.features.files.ToolsScreen
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -36,7 +44,6 @@ import com.universalfileviewer.features.MainViewModel
 import com.universalfileviewer.features.OpenState
 import com.universalfileviewer.features.Tab
 import com.universalfileviewer.features.browser.BrowseScreen
-import com.universalfileviewer.features.home.HomeScreen
 import com.universalfileviewer.features.preview.PreviewScreen
 import com.universalfileviewer.features.recent.RecentScreen
 import com.universalfileviewer.features.settings.SettingsScreen
@@ -45,7 +52,7 @@ import com.universalfileviewer.ui.components.LoadingBox
 private class NavItem(val tab: Tab, val label: String, val icon: ImageVector)
 
 private val NAV_ITEMS = listOf(
-    NavItem(Tab.HOME, "Home", Icons.Filled.Home),
+    NavItem(Tab.TOOLS, "Tools", Icons.Filled.Build),
     NavItem(Tab.BROWSE, "Open", Icons.Filled.Add),
     NavItem(Tab.RECENT, "Recent", Icons.AutoMirrored.Filled.List),
     NavItem(Tab.SETTINGS, "Settings", Icons.Filled.Settings),
@@ -98,13 +105,21 @@ private fun Shell(
     recents: List<com.universalfileviewer.data.recent.RecentFile>,
     launchPicker: (Array<String>) -> Unit,
 ) {
-    // Back from a secondary tab returns to Home before leaving the app.
-    BackHandler(enabled = vm.tab != Tab.HOME) { vm.tab = Tab.HOME }
+    val inTools = vm.tab != Tab.HOME
+    BackHandler(enabled = inTools) { vm.tab = Tab.HOME }
+    val items = if (inTools) NAV_ITEMS else listOf(NavItem(Tab.HOME, "Files", Icons.Filled.Home), NavItem(Tab.TOOLS, "Tools", Icons.Filled.Build))
 
     Scaffold(
+        modifier = Modifier.spatialBackground(),
+        containerColor = Color.Transparent,
+        contentColor = Color.White,
         bottomBar = {
-            NavigationBar {
-                for (item in NAV_ITEMS) {
+            NavigationBar(
+                modifier = Modifier.navigationBarsPadding().padding(12.dp).glass(32),
+                containerColor = Color.Transparent,
+                windowInsets = WindowInsets(0),
+            ) {
+                for (item in items) {
                     NavigationBarItem(
                         selected = vm.tab == item.tab,
                         onClick = { vm.tab = item.tab },
@@ -117,13 +132,9 @@ private fun Shell(
     ) { padding ->
         Crossfade(targetState = vm.tab, animationSpec = tween(160), modifier = Modifier.padding(padding), label = "tab") { tab ->
             when (tab) {
-                Tab.HOME -> HomeScreen(
-                    recents = recents,
-                    onOpenPicker = { vm.tab = Tab.BROWSE },
-                    onOpenRecent = { vm.open(Uri.parse(it.uri), fromPicker = false) },
-                    onShowAllRecents = { vm.tab = Tab.RECENT },
-                )
-                Tab.BROWSE -> BrowseScreen(onPick = launchPicker)
+                Tab.HOME -> FilesScreen { vm.forceHex = false; vm.open(it, fromPicker = false) }
+                Tab.TOOLS -> ToolsScreen { hex, types -> vm.forceHex = hex; launchPicker(types) }
+                Tab.BROWSE -> BrowseScreen(onPick = { vm.forceHex = false; launchPicker(it) })
                 Tab.RECENT -> RecentScreen(
                     recents = recents,
                     onOpen = { vm.open(Uri.parse(it.uri), fromPicker = false) },

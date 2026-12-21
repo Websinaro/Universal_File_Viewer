@@ -89,12 +89,18 @@ fun HomeScreen(
             KeyValueRow("XML", "Collapsible tree and formatted view")
             KeyValueRow("CSV / TSV", "Paged table, delimiter detection, row inspector")
             KeyValueRow("YAML", "Key outline (not a full parse)")
+            KeyValueRow("Images", "PNG, JPEG, GIF, WebP, BMP and more your device can decode: zoom, pan, transparency")
+            KeyValueRow("Archives", "ZIP, JAR, APK and TAR: browse folders, preview entries safely")
+            KeyValueRow("Executables", "PE/EXE/DLL, ELF/SO, DEX, Java class, WASM: headers and sections (never run)")
+            KeyValueRow("Audio & video", "Playback, seek, metadata, album art, full screen (codecs depend on your phone)")
+            KeyValueRow("PDF", "Page rendering, zoom, go to page (no text search or password support)")
+            KeyValueRow("Office", "DOCX, XLSX, PPTX, ODT, ODS, ODP: text, tables, sheets and slide text (no layout)")
             KeyValueRow("Any file", "Hex view with search and jump, plus a byte and strings inspector")
         }
 
         SectionCard("Identified, shown via hex and info") {
             Text(
-                "Images, PDFs and Office documents, audio, video, archives, executables and 3D models are detected from their bytes. " +
+                "Legacy DOC/XLS/PPT, RTF, RAR/7z/gzip archives and 3D models are detected from their bytes. " +
                     "Dedicated viewers for them are not built yet, so for now they open in the hex view with full format details.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

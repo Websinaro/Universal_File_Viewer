@@ -66,3 +66,11 @@ class FormattingTest {
         assertEquals(emptyList<String>(), ancestorsOf("$").first)
     }
 }
+
+class DurationFormattingTest {
+    @Test fun formatsDurations() {
+        org.junit.Assert.assertEquals("0:00", com.universalfileviewer.ui.util.formatDuration(-5))
+        org.junit.Assert.assertEquals("1:05", com.universalfileviewer.ui.util.formatDuration(65_000))
+        org.junit.Assert.assertEquals("1:02:05", com.universalfileviewer.ui.util.formatDuration(3_725_000))
+    }
+}

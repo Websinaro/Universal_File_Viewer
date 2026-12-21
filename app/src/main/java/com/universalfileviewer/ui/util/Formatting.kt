@@ -68,3 +68,12 @@ fun formatRelativeTime(nowMillis: Long, thenMillis: Long): String {
 
 fun formatDateTime(millis: Long): String =
     java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(java.util.Date(millis))
+
+/** 3725000 -> "1:02:05", 65000 -> "1:05". Negative values show as 0:00. */
+fun formatDuration(millis: Long): String {
+    val total = maxOf(0L, millis) / 1000
+    val h = total / 3600
+    val m = (total % 3600) / 60
+    val s = total % 60
+    return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s) else String.format(Locale.US, "%d:%02d", m, s)
+}

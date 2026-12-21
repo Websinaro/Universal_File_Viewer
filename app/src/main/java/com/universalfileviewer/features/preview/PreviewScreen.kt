@@ -41,13 +41,13 @@ import com.universalfileviewer.ui.util.formatBytes
 /** The universal preview workspace: picks the right viewer for the detected format. */
 @Composable
 fun PreviewScreen(session: PreviewSession, settings: AppSettings, onClose: () -> Unit) {
-    BackHandler(onBack = onClose)
+    BackHandler(enabled = !session.fullscreen, onBack = onClose)
     val info = session.info
     val tab = session.selectedTab
 
     Scaffold(
         topBar = {
-            Column {
+            if (!session.fullscreen) Column {
                 TopAppBar(
                     title = {
                         Column {
@@ -77,7 +77,7 @@ fun PreviewScreen(session: PreviewSession, settings: AppSettings, onClose: () ->
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (tab != WorkspaceTab.INFO) Notices(session)
+            if (tab != WorkspaceTab.INFO && !session.fullscreen) Notices(session)
             when (tab) {
                 WorkspaceTab.VIEW -> PrimaryViewer(session, settings, Modifier.weight(1f))
                 WorkspaceTab.HEX -> HexViewer(session, settings, Modifier.weight(1f))
@@ -93,6 +93,13 @@ fun PreviewScreen(session: PreviewSession, settings: AppSettings, onClose: () ->
 private fun PrimaryViewer(session: PreviewSession, settings: AppSettings, modifier: Modifier) {
     when (session.primary) {
         ViewerKind.TEXT -> TextViewer(session, settings, modifier)
+        ViewerKind.IMAGE -> ImageViewer(session, modifier)
+        ViewerKind.ARCHIVE -> ArchiveViewer(session, modifier)
+        ViewerKind.EXECUTABLE -> ExecutableViewer(session, modifier)
+        ViewerKind.PDF -> PdfViewer(session, modifier)
+        ViewerKind.OFFICE -> OfficeViewer(session, modifier)
+        ViewerKind.AUDIO -> MediaViewer(session, video = false, modifier = modifier)
+        ViewerKind.VIDEO -> MediaViewer(session, video = true, modifier = modifier)
         ViewerKind.JSON -> JsonViewer(session, settings, modifier)
         ViewerKind.XML -> XmlViewer(session, settings, modifier)
         ViewerKind.YAML -> YamlViewer(session, settings, modifier)
@@ -113,6 +120,7 @@ private fun Notices(session: PreviewSession) {
                 MaterialTheme.colorScheme.primary,
             )
         }
+        session.unsupportedNote?.let { NoticeBanner(it, MaterialTheme.colorScheme.primary) }
         when (info.status) {
             DetectionStatus.CORRUPTED -> NoticeBanner("This file looks like ${info.detectedFormat.displayName} but its structure is damaged. Showing the raw content.", MaterialTheme.colorScheme.error)
             DetectionStatus.ENCRYPTED -> NoticeBanner("The content is encrypted, so it is shown as raw bytes.", warn)

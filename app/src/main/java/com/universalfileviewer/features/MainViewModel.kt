@@ -21,7 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 
-enum class Tab { HOME, BROWSE, RECENT, SETTINGS }
+enum class Tab { HOME, BROWSE, RECENT, SETTINGS, TOOLS }
 
 sealed interface OpenState {
     data object Idle : OpenState
@@ -49,6 +49,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * [fromPicker]: the URI came from ACTION_OPEN_DOCUMENT, so a persistable read grant is requested
      * to keep it in the recent list across restarts.
      */
+    var forceHex = false
+
     fun open(uri: Uri, fromPicker: Boolean) {
         openJob?.cancel()
         openJob = viewModelScope.launch {
@@ -61,7 +63,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 opened = container.openFile(FileLocation(uri.toString()))
                 val info = container.analyzer.analyze(opened)
                 val old = session
-                session = PreviewSession(opened, info)
+                session = PreviewSession(opened, info).also { if (forceHex) it.selectedTab = com.universalfileviewer.features.preview.WorkspaceTab.HEX }
+                forceHex = false
                 opened = null // ownership moved to the session
                 old?.close()
                 openState = OpenState.Idle

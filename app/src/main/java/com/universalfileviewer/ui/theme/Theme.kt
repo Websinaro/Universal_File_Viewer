@@ -1,5 +1,6 @@
 package com.universalfileviewer.ui.theme
 
+import androidx.compose.ui.graphics.Color
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -83,20 +84,14 @@ fun UniversalFileViewerTheme(
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val dark = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
-    val colors = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val ctx = LocalContext.current
-            if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        }
-        dark -> DarkColors
-        else -> LightColors
-    }
-    CompositionLocalProvider(LocalCodeColors provides (if (dark) DarkCode else LightCode)) {
+    // Glass design is dark only.
+    val colors = darkColorScheme(
+        primary = Color(0xFFB9E4CF), onPrimary = Color(0xFF10261D),
+        secondaryContainer = Color(0x40FFFFFF), background = Color(0xFF101A18),
+        surface = Color(0xFF14211E), surfaceVariant = Color(0x22FFFFFF),
+        surfaceContainer = Color(0xCC1B2A26), outline = Color(0x55FFFFFF),
+    )
+    CompositionLocalProvider(LocalCodeColors provides (DarkCode)) {
         MaterialTheme(colorScheme = colors, typography = Typography, content = content)
     }
 }

@@ -87,7 +87,7 @@ explanatory banner instead of a fake preview.
 Viewers (all windowed, only visible rows are read, so file size does not matter):
 text (highlighting, line numbers, wrap, search, go to line:column), hex (offset, hex, ASCII, bytes per row, hex/ASCII search, go to offset, position slider),
 JSON (tree with paged arrays, formatted, key/value search), XML (tree, formatted), CSV/TSV (paged table, delimiter and header detection, row inspector, go to row),
-YAML (key outline only, not a full parse), Inspector (entropy, byte statistics, header bytes, extracted strings that jump to the hex offset), Info (detection result, encoding, warnings).
+images (decoded by Android: zoom, pan, checkerboard for transparency, large images down-sampled, GIF first frame only), Office documents (DOCX, XLSX, PPTX, ODT, ODS, ODP: text, tables, sheets, slide text; bounded XML parsing; no layout or images; legacy DOC/XLS/PPT and RTF are identified only), PDF (Android PdfRenderer; the file is re-opened read-only by URI because the renderer needs a seekable descriptor; no text search, no encrypted PDFs), audio and video (platform MediaPlayer reading through the read-only reader, so no copy is made; supported codecs depend on the device), executables (PE, ELF, DEX, Java class, WebAssembly: header fields and section table, jump to hex; never executed), archives (ZIP/JAR/APK/TAR: folder browsing, bounded in-memory entry preview, never extracted; ZIP64, RAR, 7z, gzip, bzip2, xz are identified only), YAML (key outline only, not a full parse), Inspector (entropy, byte statistics, header bytes, extracted strings that jump to the hex offset), Info (detection result, encoding, warnings).
 
 ## Verification status (UI)
 
