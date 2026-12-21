@@ -41,7 +41,7 @@ import com.universalfileviewer.ui.util.formatBytes
 /** The universal preview workspace: picks the right viewer for the detected format. */
 @Composable
 fun PreviewScreen(session: PreviewSession, settings: AppSettings, onClose: () -> Unit) {
-    BackHandler(enabled = !session.fullscreen, onBack = onClose)
+    BackHandler { if (session.fullscreen) session.fullscreen = false else onClose() }
     val info = session.info
     val tab = session.selectedTab
 
@@ -63,6 +63,7 @@ fun PreviewScreen(session: PreviewSession, settings: AppSettings, onClose: () ->
                             }
                         }
                     },
+                    actions = { androidx.compose.material3.TextButton({ session.fullscreen = true }) { Text("Full view") } },
                     navigationIcon = {
                         IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close file") }
                     },
@@ -78,6 +79,7 @@ fun PreviewScreen(session: PreviewSession, settings: AppSettings, onClose: () ->
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (tab != WorkspaceTab.INFO && !session.fullscreen) Notices(session)
+            if (session.fullscreen && session.primary != ViewerKind.VIDEO) androidx.compose.material3.TextButton({ session.fullscreen = false }) { Text("Minimize") }
             when (tab) {
                 WorkspaceTab.VIEW -> PrimaryViewer(session, settings, Modifier.weight(1f))
                 WorkspaceTab.HEX -> HexViewer(session, settings, Modifier.weight(1f))
@@ -104,6 +106,7 @@ private fun PrimaryViewer(session: PreviewSession, settings: AppSettings, modifi
         ViewerKind.XML -> XmlViewer(session, settings, modifier)
         ViewerKind.YAML -> YamlViewer(session, settings, modifier)
         ViewerKind.TABLE -> TableViewer(session, settings, modifier)
+        ViewerKind.MODEL -> ModelViewer(session, modifier)
         ViewerKind.HEX -> HexViewer(session, settings, modifier)
     }
 }

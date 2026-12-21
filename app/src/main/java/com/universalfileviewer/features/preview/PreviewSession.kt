@@ -14,8 +14,10 @@ import com.universalfileviewer.engines.text.TextLayout
 import java.io.Closeable
 
 /** Which engine-backed viewer is the primary one for a file. */
+private val MODEL_IDS = setOf("glb", "stl", "obj")
+
 enum class ViewerKind(val label: String) {
-    TEXT("Text"), IMAGE("Image"), ARCHIVE("Archive"), EXECUTABLE("Header"), AUDIO("Audio"), VIDEO("Video"), PDF("PDF"), OFFICE("Document"), JSON("JSON"), XML("XML"), YAML("YAML"), TABLE("Table"), HEX("Hex"),
+    TEXT("Text"), IMAGE("Image"), ARCHIVE("Archive"), EXECUTABLE("Header"), AUDIO("Audio"), VIDEO("Video"), PDF("PDF"), OFFICE("Document"), JSON("JSON"), XML("XML"), YAML("YAML"), TABLE("Table"), HEX("Hex"), MODEL("3D"),
 }
 
 /** Top-level tabs of the preview workspace. */
@@ -52,6 +54,8 @@ class PreviewSession(val file: OpenedFile, val info: DetectedFileInfo) : Closeab
                 "${info.detectedFormat.displayName} is recognised, but only PE, ELF, DEX, Java class and WebAssembly headers can be inspected. Showing raw bytes."
             info.previewType in OFFICE_TYPES && !readableOffice ->
                 "${info.detectedFormat.displayName} is recognised, but only DOCX, XLSX, PPTX, ODT, ODS and ODP can be read. Legacy binary formats and RTF show raw bytes."
+            info.previewType == PreviewType.MODEL_3D && info.detectedFormat.id !in MODEL_IDS ->
+                "Only GLB, STL and OBJ can be rendered. Showing raw bytes."
             else -> null
         }
 
@@ -68,6 +72,7 @@ class PreviewSession(val file: OpenedFile, val info: DetectedFileInfo) : Closeab
         PreviewType.XML_TREE -> ViewerKind.XML
         PreviewType.YAML -> ViewerKind.YAML
         PreviewType.TABLE -> ViewerKind.TABLE
+        PreviewType.MODEL_3D -> if (info.detectedFormat.id in MODEL_IDS) ViewerKind.MODEL else ViewerKind.HEX
         else -> ViewerKind.HEX
     }
 
@@ -75,7 +80,7 @@ class PreviewSession(val file: OpenedFile, val info: DetectedFileInfo) : Closeab
      * Binary-viewed files that still decode as text get an extra Text tab. Structured viewers
      * (JSON, XML, YAML, table) have their own "Raw" sub-view, so they do not need one.
      */
-    val canShowAsText: Boolean get() = info.encoding != null && primary == ViewerKind.HEX
+    val canShowAsText: Boolean get() = primary != ViewerKind.TEXT
 
     val tabs: List<WorkspaceTab> = buildList {
         add(WorkspaceTab.VIEW)
@@ -88,6 +93,7 @@ class PreviewSession(val file: OpenedFile, val info: DetectedFileInfo) : Closeab
     var selectedTab by mutableStateOf(WorkspaceTab.VIEW)
 
     /** Video full screen: the workspace hides its toolbar and tabs. */
+    var sourceUri: android.net.Uri? = null
     var fullscreen by mutableStateOf(false)
 
     /** Set by other tabs (inspector strings, YAML outline) to make a viewer scroll somewhere. */

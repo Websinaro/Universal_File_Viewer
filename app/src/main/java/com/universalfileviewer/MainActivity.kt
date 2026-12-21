@@ -44,7 +44,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleViewIntent(intent: Intent?) {
-        val uri = intent?.data ?: return
-        if (intent.action == Intent.ACTION_VIEW) viewModel.open(uri, fromPicker = false)
+        @Suppress("DEPRECATION")
+        val uri = when (intent?.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)?.takeIf { it.scheme == "content" }
+            else -> null
+        } ?: return
+        viewModel.open(uri, fromPicker = false)
     }
 }

@@ -104,6 +104,7 @@ fun SettingsScreen(
             KeyValueRow("Access", "Read-only. No storage, network or install permissions.")
             KeyValueRow("Privacy", "Works fully offline. File contents are never sent anywhere.")
         }
+        Text("Websinaro Product", Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally).padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), style = MaterialTheme.typography.labelLarge)
     }
 }
 

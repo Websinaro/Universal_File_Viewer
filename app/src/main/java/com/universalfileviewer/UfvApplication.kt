@@ -18,7 +18,7 @@ class AppContainer(app: Application) {
      * Only the viewers that really exist are listed here, so the resolver degrades everything
      * else (images, documents, media, ...) to hex/text instead of promising a viewer that is not built.
      */
-    val analyzer = UniversalFileAnalyzer(PreviewResolver(PreviewResolver.TEXT_AND_BINARY_ENGINES + setOf(PreviewType.IMAGE, PreviewType.ARCHIVE, PreviewType.EXECUTABLE_INSPECTOR, PreviewType.AUDIO, PreviewType.VIDEO, PreviewType.PDF,
+    val analyzer = UniversalFileAnalyzer(PreviewResolver(PreviewResolver.TEXT_AND_BINARY_ENGINES + com.universalfileviewer.core.detection.PreviewType.MODEL_3D + setOf(PreviewType.IMAGE, PreviewType.ARCHIVE, PreviewType.EXECUTABLE_INSPECTOR, PreviewType.AUDIO, PreviewType.VIDEO, PreviewType.PDF,
             PreviewType.OFFICE_DOCUMENT, PreviewType.SPREADSHEET, PreviewType.PRESENTATION)))
     val recents = RecentFilesStore(app)
     val settings = SettingsStore(app)

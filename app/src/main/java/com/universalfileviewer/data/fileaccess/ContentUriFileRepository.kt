@@ -59,7 +59,11 @@ class ContentUriFileRepository(
         // 1. Columns every openable provider must support.
         try {
             val cursor = resolver.query(uri, OPENABLE_PROJECTION, null, null, null)
-            if (cursor == null) {
+            if (cursor == null && uri.scheme == "file") {
+                val f = java.io.File(uri.path.orEmpty())
+                name = f.name
+                size = f.length()
+            } else if (cursor == null) {
                 warnings += "The provider returned no metadata; the name and size are guessed"
             } else {
                 cursor.use { c ->

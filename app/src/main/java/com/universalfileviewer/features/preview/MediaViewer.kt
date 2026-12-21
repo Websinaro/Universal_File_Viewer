@@ -253,6 +253,7 @@ fun MediaViewer(session: PreviewSession, video: Boolean, modifier: Modifier = Mo
                     style = MaterialTheme.typography.labelMedium,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!video) BackgroundMusicButtons(session.sourceUri) { runCatching { player.pause() }; playing = false }
                     if (video) OutlinedButton(onClick = { session.fullscreen = !session.fullscreen }) { Text(if (fullscreen) "Exit full screen" else "Full screen") }
                     Button(onClick = { togglePlay() }, enabled = prepared) { Text(if (playing) "Pause" else "Play") }
                 }

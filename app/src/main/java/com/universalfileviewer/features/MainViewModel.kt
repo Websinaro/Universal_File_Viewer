@@ -63,7 +63,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 opened = container.openFile(FileLocation(uri.toString()))
                 val info = container.analyzer.analyze(opened)
                 val old = session
-                session = PreviewSession(opened, info).also { if (forceHex) it.selectedTab = com.universalfileviewer.features.preview.WorkspaceTab.HEX }
+                session = PreviewSession(opened, info).also { it.sourceUri = uri; if (forceHex) it.selectedTab = com.universalfileviewer.features.preview.WorkspaceTab.HEX }
                 forceHex = false
                 opened = null // ownership moved to the session
                 old?.close()

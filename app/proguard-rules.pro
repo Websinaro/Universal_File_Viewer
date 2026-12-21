@@ -20,3 +20,6 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
+
+# Called from native code by name.
+-keep class net.sf.sevenzipjbinding.** { *; }

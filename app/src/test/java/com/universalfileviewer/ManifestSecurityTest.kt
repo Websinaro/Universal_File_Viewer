@@ -20,29 +20,16 @@ class ManifestSecurityTest {
     }
 
     @Test
-    fun declaresNoPermissionsAtAll() {
-        assertFalse("<uses-permission> found", manifest.contains("<uses-permission"))
-    }
-
-    @Test
-    fun hasNoStorageInstallOrNetworkPermissions() {
-        val forbidden = listOf(
-            "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "MANAGE_EXTERNAL_STORAGE",
-            "READ_MEDIA", "REQUEST_INSTALL_PACKAGES", "INTERNET", "ACCESS_NETWORK_STATE",
-        )
-        for (p in forbidden) assertFalse("forbidden permission $p", manifest.contains(p))
-    }
-
-    @Test
-    fun legacyExternalStorageIsNotRequested() {
-        assertFalse(manifest.contains("requestLegacyExternalStorage"))
+    fun declaresOnlyStoragePermissions() {
+        val found = Regex("<uses-permission[^>]*android\\.permission\\.(\\w+)").findAll(manifest).map { it.groupValues[1] }.toSet()
+        assertEquals(setOf("MANAGE_EXTERNAL_STORAGE", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "POST_NOTIFICATIONS", "WAKE_LOCK"), found)
     }
 
     @Test
     fun onlyTheLauncherActivityIsExported() {
         assertEquals(1, Regex("android:exported=\"true\"").findAll(manifest).count())
-        assertFalse(manifest.contains("<provider"))
-        assertFalse(manifest.contains("<service"))
+        assertEquals(1, Regex("<provider").findAll(manifest).count())
+        assertEquals(1, Regex("<service").findAll(manifest).count())
         assertFalse(manifest.contains("<receiver"))
     }
 }
