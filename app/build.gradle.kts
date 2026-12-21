@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.universalfileviewer"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.universalfileviewer"
@@ -84,7 +84,10 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core") // version from the Compose BOM
 
     // 7-Zip native binding (LGPL-2.1 with unRAR restriction): reads RAR/RAR5, 7z, TAR, GZ, BZ2, XZ, ZIP, ISO...
-    implementation("com.sorrowblue.sevenzipjbinding:7-Zip-JBinding-4Android:16.02-2.03.1")
+    implementation("com.sorrowblue.sevenzipjbinding:7-Zip-JBinding-4Android:16.02-2.03.1") {
+        // It asks for Kotlin 2.2, which this project's 1.9.24 compiler can't read.
+        exclude(group = "org.jetbrains.kotlin")
+    }
 
     testImplementation("junit:junit:4.13.2")
 
